@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login | Care Connect Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="CSS/Login.css" />
+  </head>
+  <body>
+    <nav class="topbar">
+      <a class="brand" href="Index.html"><i class="fa-solid fa-heart-pulse"></i> Care Connect Hub</a>
+      <button class="mode-btn" id="themeToggle" type="button" title="Toggle Theme">
+        <i class="fa-solid fa-moon" id="themeIcon"></i>
+        <span>Theme</span>
+      </button>
+    </nav>
+
+    <main class="wrap">
+      <section class="card">
+        <div class="left">
+          <h1>Welcome Back</h1>
+          <p>Login to manage residents, staff, and facility records from one secure portal.</p>
+          <div class="highlights">
+            <div class="chip"><i class="fa-solid fa-shield-halved"></i> Secure Access</div>
+            <div class="chip"><i class="fa-solid fa-chart-line"></i> Smart Dashboard</div>
+            <div class="chip"><i class="fa-solid fa-bell"></i> Live Alerts</div>
+          </div>
+          <div class="mini">
+            <div class="mini-box"><h3>24/7</h3><span>Monitoring</span></div>
+            <div class="mini-box"><h3>Fast</h3><span>Operations</span></div>
+            <div class="mini-box"><h3>Safe</h3><span>Data</span></div>
+          </div>
+        </div>
+
+        <div class="right">
+          <h2>Sign In</h2>
+          <p class="sub">Enter your credentials to continue</p>
+
+          <form id="loginForm" class="form">
+            <label>Email</label>
+            <div class="input">
+              <i class="fa-solid fa-envelope"></i>
+              <input type="email" id="email" placeholder="example@mail.com" required />
+            </div>
+
+            <label>Password</label>
+            <div class="input">
+              <i class="fa-solid fa-lock"></i>
+              <input type="password" id="password" placeholder="Enter password" required />
+              <button class="eye" id="togglePass" type="button" title="Show or hide password"><i class="fa-solid fa-eye"></i></button>
+            </div>
+
+            <div class="row">
+              <label class="check"><input type="checkbox" id="remember" /><span>Remember me</span></label>
+              <a class="link" href="#">Forgot password?</a>
+            </div>
+
+            <button class="btn" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Login</button>
+            <p class="hint" id="msg"></p>
+
+            <div class="divider"><span>or</span></div>
+
+            <button class="btn ghost" type="button" id="googleLoginBtn"><i class="fa-brands fa-google"></i> Continue with Google</button>
+
+            <p class="foot">Do not have an account? <a class="link" href="Register.html">Create one</a></p>
+            <p class="foot" style="margin-top:6px;"><b>Default Admin:</b> admin@care.com / admin123</p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      if (localStorage.getItem("userEmail")) window.location.href = "Index.html";
+
+      const themeToggle = document.getElementById("themeToggle");
+      const themeIcon = document.getElementById("themeIcon");
+      themeToggle.onclick = () => {
+        document.body.classList.toggle("dark");
+        themeIcon.classList.toggle("fa-moon");
+        themeIcon.classList.toggle("fa-sun");
+      };
+
+      const togglePass = document.getElementById("togglePass");
+      const password = document.getElementById("password");
+      togglePass.onclick = () => {
+        password.type = password.type === "password" ? "text" : "password";
+        togglePass.querySelector("i").classList.toggle("fa-eye");
+        togglePass.querySelector("i").classList.toggle("fa-eye-slash");
+      };
+
+      function getUsers() {
+        try {
+          return JSON.parse(localStorage.getItem("users") || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function setUsers(users) {
+        localStorage.setItem("users", JSON.stringify(users));
+      }
+
+      (function ensureAdmin() {
+        const users = getUsers();
+        if (!users.some((u) => u.email === "admin@care.com")) {
+          users.push({ name: "Admin", email: "admin@care.com", password: "admin123", role: "admin" });
+          setUsers(users);
+        }
+      })();
+
+      const form = document.getElementById("loginForm");
+      const msg = document.getElementById("msg");
+
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const email = document.getElementById("email").value.trim().toLowerCase();
+        const pass = document.getElementById("password").value.trim();
+        const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        if (!validEmail) {
+          msg.textContent = "Enter a valid email address.";
+          msg.className = "hint err";
+          return;
+        }
+        if (!pass) {
+          msg.textContent = "Password is required.";
+          msg.className = "hint err";
+          return;
+        }
+        const users = getUsers();
+        const found = users.find((u) => u.email === email && u.password === pass);
+
+        if (!found) {
+          msg.textContent = "Invalid email or password";
+          msg.className = "hint err";
+          return;
+        }
+
+        localStorage.setItem("userEmail", found.email);
+        localStorage.setItem("userRole", found.role);
+        localStorage.setItem("userName", found.name);
+
+        msg.textContent = `Login successful (${found.role.toUpperCase()}). Redirecting...`;
+        msg.className = "hint ok";
+        setTimeout(() => (window.location.href = "Index.html"), 700);
+      };
+
+      document.getElementById("googleLoginBtn").onclick = () => {
+        const demoUser = { name: "Google User", email: "google.user@gmail.com", password: "google", role: "user" };
+        const users = getUsers();
+        if (!users.some((u) => u.email === demoUser.email)) {
+          users.push(demoUser);
+          setUsers(users);
+        }
+
+        localStorage.setItem("userEmail", demoUser.email);
+        localStorage.setItem("userRole", "user");
+        localStorage.setItem("userName", demoUser.name);
+
+        msg.textContent = "Google login successful. Redirecting...";
+        msg.className = "hint ok";
+        setTimeout(() => (window.location.href = "Index.html"), 700);
+      };
+    </script>
+  </body>
+</html>

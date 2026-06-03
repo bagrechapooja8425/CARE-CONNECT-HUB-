@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Elderly Care | Care Connect Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="CSS/App.css" />
+  </head>
+  <body>
+    <script>
+      if (localStorage.getItem("userRole") !== "admin") window.location.href = "Index.html";
+    </script>
+
+    <nav class="navbar">
+      <h1 class="brand"><a href="Index.html"><i class="fa-solid fa-heart-pulse"></i> Care Connect Hub</a></h1>
+      <div class="nav-search">
+        <input type="text" id="searchInput" placeholder="Search elderly records..." />
+        <i class="fas fa-search"></i>
+      </div>
+      <div class="nav-right">
+        <a href="OwnerDashboard.html" class="nav-btn"><i class="fa-solid fa-shield-heart"></i><span class="btn-text">Owner</span></a>
+        <button class="nav-btn" id="theme-toggle"><i class="fas fa-moon" id="themeIcon"></i><span class="btn-text">Theme</span></button>
+      </div>
+    </nav>
+
+    <div class="container">
+      <aside class="sidebar">
+        <h2>Main</h2>
+        <a href="Index.html"><i class="fas fa-home"></i> Dashboard</a>
+        <h2>Facilities</h2>
+        <a class="active" href="ElderlyCare.html"><i class="fas fa-user-nurse"></i> Elderly Care</a>
+        <a href="ChildCare.html"><i class="fas fa-child"></i> Child Care</a>
+        <a href="AnimalWelfare.html"><i class="fas fa-paw"></i> Animal Welfare</a>
+        <a href="Adoption.html"><i class="fas fa-hand-holding-heart"></i> Adoption</a>
+      </aside>
+
+      <main class="main">
+        <header class="header">
+          <div>
+            <h1>Elderly Care Management</h1>
+            <p class="subtitle">Monitor elderly residents, health status, and admission records.</p>
+          </div>
+          <button class="add-btn" id="openModal"><i class="fa-solid fa-plus"></i> Add Record</button>
+        </header>
+
+        <section class="summary">
+          <article class="summary-card"><h3>Total Residents</h3><p class="big" id="totalCount">0</p></article>
+          <article class="summary-card"><h3>Stable</h3><p class="big" id="stableCount">0</p></article>
+          <article class="summary-card"><h3>Monitoring</h3><p class="big" id="monitorCount">0</p></article>
+        </section>
+
+        <section class="trend-panel">
+          <div class="trend-head"><h2>Elderly Trends</h2><span class="pill">Real-time</span></div>
+          <canvas id="elderlyTrendChart" class="trend-canvas" height="190"></canvas>
+        </section>
+
+        <section class="section-head"><h2>Elderly Records</h2><span class="pill">Live</span></section>
+        <section class="list-wrap" id="elderlyList"></section>
+      </main>
+    </div>
+
+    <div class="modal" id="editModal">
+      <div class="modal-content">
+        <span class="close-btn" data-close="editModal">&times;</span>
+        <h2 id="formTitle">Add Elderly Resident</h2>
+        <form id="elderlyForm">
+          <input id="name" placeholder="Name" required />
+          <input id="age" type="number" min="50" max="120" placeholder="Age" required />
+          <input id="date" type="date" required />
+          <select id="status">
+            <option value="Stable">Stable</option>
+            <option value="Monitoring">Monitoring</option>
+          </select>
+          <button class="add-btn" type="submit">Save</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal" id="viewModal">
+      <div class="modal-content">
+        <span class="close-btn" data-close="viewModal">&times;</span>
+        <h2>Resident Details</h2>
+        <div class="view-grid" id="viewBody"></div>
+        <div class="modal-actions">
+          <button class="btn-small btn-gray" id="viewEditBtn">Edit</button>
+          <button class="btn-small btn-danger" id="viewDeleteBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="JS/App.js"></script>
+    <script>
+      const owner = localStorage.getItem("userEmail") || "guest";
+      const KEY = "elderlyRecords_" + owner;
+      let editingId = null;
+      let viewingId = null;
+      let trendChart;
+
+      function getData() {
+        try {
+          return JSON.parse(localStorage.getItem(KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function setData(arr) {
+        localStorage.setItem(KEY, JSON.stringify(arr));
+      }
+
+      (function seed() {
+        if (getData().length) return;
+        setData([
+          { id: crypto.randomUUID(), name: "Margaret Johnson", age: 78, date: "2021-05-12", status: "Stable", rating: "4.6/5" },
+          { id: crypto.randomUUID(), name: "Aisha Mohammed", age: 75, date: "2022-02-18", status: "Monitoring", rating: "4.8/5" }
+        ]);
+      })();
+
+      function esc(v) {
+        return String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+      }
+
+      function updateSummary(data) {
+        document.getElementById("totalCount").textContent = data.length;
+        document.getElementById("stableCount").textContent = data.filter((x) => x.status === "Stable").length;
+        document.getElementById("monitorCount").textContent = data.filter((x) => x.status === "Monitoring").length;
+      }
+
+      async function render() {
+        const data = getData();
+        updateSummary(data);
+        const listEl = document.getElementById("elderlyList");
+        await renderWithSkeleton(listEl, () => {
+          listEl.innerHTML = data
+            .map(
+              (item) => `
+          <article class="list-card elderly-item">
+            <div><strong>${esc(item.name)}</strong><div class="meta">${esc(item.age)} years</div></div>
+            <div>${esc(item.date)}</div>
+            <div><span class="status ${item.status.toLowerCase()}">${esc(item.status)}</span></div>
+            <div class="rating">${esc(item.rating || "4.8/5")}</div>
+            <div class="actions">
+              <button data-act="view" data-id="${item.id}">View</button>
+              <button data-act="edit" data-id="${item.id}">Edit</button>
+              <button class="danger" data-act="delete" data-id="${item.id}">Delete</button>
+            </div>
+          </article>`
+            )
+            .join("");
+        }, { rows: Math.min(5, Math.max(2, data.length || 3)) });
+        if (trendChart) trendChart.refresh();
+      }
+
+      function openView(id) {
+        const item = getData().find((x) => x.id === id);
+        if (!item) return;
+        viewingId = id;
+        document.getElementById("viewBody").innerHTML = `
+          <div class="view-row"><b>Name</b><span>${esc(item.name)}</span></div>
+          <div class="view-row"><b>Age</b><span>${esc(item.age)}</span></div>
+          <div class="view-row"><b>Admission</b><span>${esc(item.date)}</span></div>
+          <div class="view-row"><b>Status</b><span>${esc(item.status)}</span></div>
+          <div class="view-row"><b>Care Score</b><span>${esc(item.rating || "4.8/5")}</span></div>`;
+        document.getElementById("viewModal").style.display = "flex";
+      }
+
+      function openEdit(id) {
+        const item = getData().find((x) => x.id === id);
+        if (!item) return;
+        editingId = id;
+        document.getElementById("formTitle").textContent = "Edit Elderly Resident";
+        document.getElementById("name").value = item.name;
+        document.getElementById("age").value = item.age;
+        document.getElementById("date").value = item.date;
+        document.getElementById("status").value = item.status;
+        document.getElementById("editModal").style.display = "flex";
+      }
+
+      document.getElementById("openModal").addEventListener("click", () => {
+        editingId = null;
+        document.getElementById("formTitle").textContent = "Add Elderly Resident";
+        document.getElementById("elderlyForm").reset();
+        document.getElementById("editModal").style.display = "flex";
+      });
+
+      document.querySelectorAll("[data-close]").forEach((el) => {
+        el.addEventListener("click", () => {
+          document.getElementById(el.dataset.close).style.display = "none";
+        });
+      });
+
+      window.addEventListener("click", (e) => {
+        ["editModal", "viewModal"].forEach((id) => {
+          const modal = document.getElementById(id);
+          if (e.target === modal) modal.style.display = "none";
+        });
+      });
+
+      document.getElementById("elderlyForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const payload = {
+          name: document.getElementById("name").value.trim(),
+          age: Number(document.getElementById("age").value),
+          date: document.getElementById("date").value,
+          status: document.getElementById("status").value,
+          rating: "4.8/5"
+        };
+        const data = getData();
+        const validName = /^[A-Za-z][A-Za-z\s.'-]{1,49}$/.test(payload.name);
+        const dateObj = new Date(payload.date);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        dateObj.setHours(0, 0, 0, 0);
+        if (!validName) return alert("Name must be 2-50 letters.");
+        if (!Number.isFinite(payload.age) || payload.age < 50 || payload.age > 120) return alert("Age must be between 50 and 120.");
+        if (!payload.date || dateObj > today) return alert("Admission date cannot be in the future.");
+        const duplicate = data.some((x) => {
+          if (editingId && x.id === editingId) return false;
+          return x.name.trim().toLowerCase() === payload.name.toLowerCase() && String(x.date) === String(payload.date);
+        });
+        if (duplicate) return alert("A resident with the same name and date already exists.");
+
+        if (editingId) {
+          setData(data.map((x) => (x.id === editingId ? { ...x, ...payload } : x)));
+        } else {
+          data.unshift({ id: crypto.randomUUID(), ...payload });
+          setData(data);
+        }
+        document.getElementById("editModal").style.display = "none";
+        render();
+      });
+
+      document.getElementById("elderlyList").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-act]");
+        if (!btn) return;
+        const action = btn.dataset.act;
+        const id = btn.dataset.id;
+        if (action === "view") openView(id);
+        if (action === "edit") openEdit(id);
+        if (action === "delete") {
+          const ok = await showConfirm("Delete this resident record?", { okText: "Delete" });
+          if (!ok) return;
+          setData(getData().filter((x) => x.id !== id));
+          render();
+        }
+      });
+
+      document.getElementById("viewEditBtn").addEventListener("click", () => {
+        document.getElementById("viewModal").style.display = "none";
+        if (viewingId) openEdit(viewingId);
+      });
+
+      document.getElementById("viewDeleteBtn").addEventListener("click", async () => {
+        if (!viewingId) return;
+        const ok = await showConfirm("Delete this resident record?", { okText: "Delete" });
+        if (!ok) return;
+        setData(getData().filter((x) => x.id !== viewingId));
+        document.getElementById("viewModal").style.display = "none";
+        render();
+      });
+
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        const q = e.target.value.toLowerCase();
+        document.querySelectorAll(".elderly-item").forEach((card) => {
+          card.style.display = card.innerText.toLowerCase().includes(q) ? "grid" : "none";
+        });
+      });
+
+      trendChart = createRealtimeTrendChart({
+        canvasId: "elderlyTrendChart",
+        getSeries: () => {
+          const data = getData();
+          return [
+            { key: "total", label: "Total", value: data.length, color: "#2563eb" },
+            { key: "stable", label: "Stable", value: data.filter((x) => x.status === "Stable").length, color: "#16a34a" },
+            { key: "monitor", label: "Monitoring", value: data.filter((x) => x.status === "Monitoring").length, color: "#f59e0b" }
+          ];
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>

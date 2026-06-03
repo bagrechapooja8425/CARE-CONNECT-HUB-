@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Adoption | Care Connect Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="CSS/App.css" />
+  </head>
+  <body>
+    <script>
+      if (localStorage.getItem("userRole") !== "admin") window.location.href = "Index.html";
+    </script>
+
+    <nav class="navbar">
+      <h1 class="brand"><a href="Index.html"><i class="fa-solid fa-heart-pulse"></i> Care Connect Hub</a></h1>
+      <div class="nav-search">
+        <input type="text" id="searchInput" placeholder="Search adoption requests..." />
+        <i class="fas fa-search"></i>
+      </div>
+      <div class="nav-right">
+        <a href="OwnerDashboard.html" class="nav-btn"><i class="fa-solid fa-shield-heart"></i><span class="btn-text">Owner</span></a>
+        <button class="nav-btn" id="theme-toggle"><i class="fas fa-moon" id="themeIcon"></i><span class="btn-text">Theme</span></button>
+      </div>
+    </nav>
+
+    <div class="container">
+      <aside class="sidebar">
+        <h2>Main</h2>
+        <a href="Index.html"><i class="fas fa-home"></i> Dashboard</a>
+        <h2>Facilities</h2>
+        <a href="ElderlyCare.html"><i class="fas fa-user-nurse"></i> Elderly Care</a>
+        <a href="ChildCare.html"><i class="fas fa-child"></i> Child Care</a>
+        <a href="AnimalWelfare.html"><i class="fas fa-paw"></i> Animal Welfare</a>
+        <a class="active" href="Adoption.html"><i class="fas fa-hand-holding-heart"></i> Adoption</a>
+      </aside>
+
+      <main class="main">
+        <header class="header">
+          <div>
+            <h1>Adoption Management</h1>
+            <p class="subtitle">Track all incoming adoption requests and decisions.</p>
+          </div>
+          <button class="add-btn" id="openModal"><i class="fa-solid fa-plus"></i> Add Request</button>
+        </header>
+
+        <section class="summary">
+          <article class="summary-card"><h3>Total Requests</h3><p class="big" id="totalCount">0</p></article>
+          <article class="summary-card"><h3>Approved</h3><p class="big" id="approvedCount">0</p></article>
+          <article class="summary-card"><h3>Pending</h3><p class="big" id="pendingCount">0</p></article>
+        </section>
+
+        <section class="trend-panel">
+          <div class="trend-head"><h2>Adoption Trends</h2><span class="pill">Real-time</span></div>
+          <canvas id="adoptionTrendChart" class="trend-canvas" height="190"></canvas>
+        </section>
+
+        <section class="section-head"><h2>Adoption Requests</h2><span class="pill">Live</span></section>
+        <section class="list-wrap" id="adoptionList"></section>
+      </main>
+    </div>
+
+    <div class="modal" id="editModal">
+      <div class="modal-content">
+        <span class="close-btn" data-close="editModal">&times;</span>
+        <h2 id="formTitle">Add Adoption Request</h2>
+        <form id="adoptionForm">
+          <input id="animalName" placeholder="Animal name" required />
+          <input id="animalType" placeholder="Animal type" required />
+          <input id="requestDate" type="date" required />
+          <select id="requestStatus">
+            <option value="Approved">Approved</option>
+            <option value="Pending">Pending</option>
+          </select>
+          <button class="add-btn" type="submit">Save</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal" id="viewModal">
+      <div class="modal-content">
+        <span class="close-btn" data-close="viewModal">&times;</span>
+        <h2>Request Details</h2>
+        <div class="view-grid" id="viewBody"></div>
+        <div class="modal-actions">
+          <button class="btn-small btn-gray" id="viewEditBtn">Edit</button>
+          <button class="btn-small btn-danger" id="viewDeleteBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="JS/App.js"></script>
+    <script>
+      const owner = localStorage.getItem("userEmail") || "guest";
+      const KEY = "adoptions_" + owner;
+      let editingId = null;
+      let viewingId = null;
+      let trendChart;
+
+      function getData() {
+        try {
+          return JSON.parse(localStorage.getItem(KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function setData(arr) {
+        localStorage.setItem(KEY, JSON.stringify(arr));
+      }
+
+      (function seed() {
+        if (getData().length) return;
+        setData([
+          { id: crypto.randomUUID(), name: "Bruno", type: "Dog", date: "2024-12-15", status: "Approved", rating: "4.9/5" },
+          { id: crypto.randomUUID(), name: "Milo", type: "Cat", date: "2025-01-03", status: "Pending", rating: "4.6/5" }
+        ]);
+      })();
+
+      function esc(v) {
+        return String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+      }
+
+      function updateSummary(data) {
+        document.getElementById("totalCount").textContent = data.length;
+        document.getElementById("approvedCount").textContent = data.filter((x) => x.status === "Approved").length;
+        document.getElementById("pendingCount").textContent = data.filter((x) => x.status === "Pending").length;
+      }
+
+      async function render() {
+        const data = getData();
+        updateSummary(data);
+        const listEl = document.getElementById("adoptionList");
+        await renderWithSkeleton(listEl, () => {
+          listEl.innerHTML = data
+            .map(
+              (item) => `
+            <article class="list-card adoption-item">
+              <div><strong>${esc(item.name)}</strong><div class="meta">${esc(item.type)}</div></div>
+              <div>${esc(item.date)}</div>
+              <div><span class="status ${item.status.toLowerCase()}">${esc(item.status)}</span></div>
+              <div class="rating">${esc(item.rating || "4.8/5")}</div>
+              <div class="actions">
+                <button data-act="view" data-id="${item.id}">View</button>
+                <button data-act="edit" data-id="${item.id}">Edit</button>
+                <button class="danger" data-act="delete" data-id="${item.id}">Delete</button>
+              </div>
+            </article>`
+            )
+            .join("");
+        }, { rows: Math.min(5, Math.max(2, data.length || 3)) });
+        if (trendChart) trendChart.refresh();
+      }
+
+      function openView(id) {
+        const item = getData().find((x) => x.id === id);
+        if (!item) return;
+        viewingId = id;
+        document.getElementById("viewBody").innerHTML = `
+          <div class="view-row"><b>Animal</b><span>${esc(item.name)}</span></div>
+          <div class="view-row"><b>Type</b><span>${esc(item.type)}</span></div>
+          <div class="view-row"><b>Request Date</b><span>${esc(item.date)}</span></div>
+          <div class="view-row"><b>Status</b><span>${esc(item.status)}</span></div>
+          <div class="view-row"><b>Readiness Score</b><span>${esc(item.rating || "4.8/5")}</span></div>`;
+        document.getElementById("viewModal").style.display = "flex";
+      }
+
+      function openEdit(id) {
+        const item = getData().find((x) => x.id === id);
+        if (!item) return;
+        editingId = id;
+        document.getElementById("formTitle").textContent = "Edit Adoption Request";
+        document.getElementById("animalName").value = item.name;
+        document.getElementById("animalType").value = item.type;
+        document.getElementById("requestDate").value = item.date;
+        document.getElementById("requestStatus").value = item.status;
+        document.getElementById("editModal").style.display = "flex";
+      }
+
+      document.getElementById("openModal").addEventListener("click", () => {
+        editingId = null;
+        document.getElementById("formTitle").textContent = "Add Adoption Request";
+        document.getElementById("adoptionForm").reset();
+        document.getElementById("editModal").style.display = "flex";
+      });
+
+      document.querySelectorAll("[data-close]").forEach((el) => {
+        el.addEventListener("click", () => (document.getElementById(el.dataset.close).style.display = "none"));
+      });
+
+      window.addEventListener("click", (e) => {
+        ["editModal", "viewModal"].forEach((id) => {
+          const modal = document.getElementById(id);
+          if (e.target === modal) modal.style.display = "none";
+        });
+      });
+
+      document.getElementById("adoptionForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const payload = {
+          name: document.getElementById("animalName").value.trim(),
+          type: document.getElementById("animalType").value.trim(),
+          date: document.getElementById("requestDate").value,
+          status: document.getElementById("requestStatus").value,
+          rating: "4.8/5"
+        };
+        const data = getData();
+        const validName = /^[A-Za-z][A-Za-z\s.'-]{1,49}$/.test(payload.name);
+        const validType = /^[A-Za-z][A-Za-z\s-]{1,29}$/.test(payload.type);
+        const dateObj = new Date(payload.date);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        dateObj.setHours(0, 0, 0, 0);
+        if (!validName) return alert("Animal name must be 2-50 letters.");
+        if (!validType) return alert("Animal type must be 2-30 letters.");
+        if (!payload.date || dateObj > today) return alert("Request date cannot be in the future.");
+        const duplicate = data.some((x) => {
+          if (editingId && x.id === editingId) return false;
+          return x.name.trim().toLowerCase() === payload.name.toLowerCase()
+            && x.type.trim().toLowerCase() === payload.type.toLowerCase()
+            && String(x.date) === String(payload.date);
+        });
+        if (duplicate) return alert("A matching adoption request already exists.");
+
+        if (editingId) {
+          setData(data.map((x) => (x.id === editingId ? { ...x, ...payload } : x)));
+        } else {
+          data.unshift({ id: crypto.randomUUID(), ...payload });
+          setData(data);
+        }
+        document.getElementById("editModal").style.display = "none";
+        render();
+      });
+
+      document.getElementById("adoptionList").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-act]");
+        if (!btn) return;
+        const action = btn.dataset.act;
+        const id = btn.dataset.id;
+        if (action === "view") openView(id);
+        if (action === "edit") openEdit(id);
+        if (action === "delete") {
+          const ok = await showConfirm("Delete this adoption request?", { okText: "Delete" });
+          if (!ok) return;
+          setData(getData().filter((x) => x.id !== id));
+          render();
+        }
+      });
+
+      document.getElementById("viewEditBtn").addEventListener("click", () => {
+        document.getElementById("viewModal").style.display = "none";
+        if (viewingId) openEdit(viewingId);
+      });
+
+      document.getElementById("viewDeleteBtn").addEventListener("click", async () => {
+        if (!viewingId) return;
+        const ok = await showConfirm("Delete this adoption request?", { okText: "Delete" });
+        if (!ok) return;
+        setData(getData().filter((x) => x.id !== viewingId));
+        document.getElementById("viewModal").style.display = "none";
+        render();
+      });
+
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        const q = e.target.value.toLowerCase();
+        document.querySelectorAll(".adoption-item").forEach((card) => {
+          card.style.display = card.innerText.toLowerCase().includes(q) ? "grid" : "none";
+        });
+      });
+
+      trendChart = createRealtimeTrendChart({
+        canvasId: "adoptionTrendChart",
+        getSeries: () => {
+          const data = getData();
+          return [
+            { key: "total", label: "Total", value: data.length, color: "#2563eb" },
+            { key: "approved", label: "Approved", value: data.filter((x) => x.status === "Approved").length, color: "#16a34a" },
+            { key: "pending", label: "Pending", value: data.filter((x) => x.status === "Pending").length, color: "#f59e0b" }
+          ];
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>

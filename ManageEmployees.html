@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manage Employees | Care Connect Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="CSS/App.css" />
+  </head>
+  <body>
+    <script>
+      if (localStorage.getItem("userRole") !== "admin") {
+        window.location.href = "Index.html";
+      }
+    </script>
+
+    <nav class="navbar">
+      <h1 class="brand"><a href="OwnerDashboard.html"><i class="fa-solid fa-users-gear"></i> Employee Management</a></h1>
+      <div class="nav-search">
+        <input type="text" id="searchInput" placeholder="Search employees..." />
+        <i class="fas fa-search"></i>
+      </div>
+      <div class="nav-right">
+        <a href="OwnerDashboard.html" class="nav-btn"><i class="fa-solid fa-gauge"></i><span class="btn-text">Owner</span></a>
+        <button class="nav-btn danger" id="logoutBtn"><i class="fas fa-right-from-bracket"></i><span class="btn-text">Logout</span></button>
+      </div>
+    </nav>
+
+    <div class="container">
+      <aside class="sidebar">
+        <h2>Owner</h2>
+        <a href="OwnerDashboard.html"><i class="fa-solid fa-shield-heart"></i> Command Center</a>
+        <a class="active" href="ManageEmployees.html"><i class="fa-solid fa-users"></i> Employees</a>
+        <h2>Services</h2>
+        <a href="ElderlyCare.html"><i class="fas fa-user-nurse"></i> Elderly Care</a>
+        <a href="ChildCare.html"><i class="fas fa-child"></i> Child Care</a>
+        <a href="AnimalWelfare.html"><i class="fas fa-paw"></i> Animal Welfare</a>
+        <a href="Adoption.html"><i class="fas fa-hand-holding-heart"></i> Adoption</a>
+      </aside>
+
+      <main class="main">
+        <header class="header">
+          <div>
+            <h1>Manage Employees</h1>
+            <p class="subtitle">Create, track, and organize your workforce by role and location.</p>
+          </div>
+          <button class="add-btn" id="openModal"><i class="fa-solid fa-plus"></i> Add Employee</button>
+        </header>
+
+        <section class="summary">
+          <article class="summary-card"><h3>Total Employees</h3><p class="big" id="employeeCount">0</p></article>
+          <article class="summary-card"><h3>Caregivers</h3><p class="big" id="caregiverCount">0</p></article>
+          <article class="summary-card"><h3>Support Staff</h3><p class="big" id="supportCount">0</p></article>
+        </section>
+
+        <section class="section-head">
+          <h2>Employee Directory</h2>
+          <span class="pill">Owner Scoped</span>
+        </section>
+
+        <section class="list-wrap" id="employeeList"></section>
+      </main>
+    </div>
+
+    <div class="modal" id="employeeModal">
+      <div class="modal-content">
+        <span class="close-btn" id="closeModal">&times;</span>
+        <h2 id="formTitle">Add Employee</h2>
+        <form id="employeeForm">
+          <input id="empName" placeholder="Employee name" required />
+          <input id="empRole" placeholder="Role (Caregiver, Nurse, etc.)" required />
+          <input id="empUnit" placeholder="Unit (Elderly, Child, Animal...)" required />
+          <button class="add-btn" type="submit">Save</button>
+        </form>
+      </div>
+    </div>
+
+    <script src="JS/App.js"></script>
+    <script>
+      const owner = localStorage.getItem("userEmail") || "guest";
+      const EMP_KEY = "employees_" + owner;
+      let editingId = null;
+
+      function getEmployees() {
+        try {
+          return JSON.parse(localStorage.getItem(EMP_KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function setEmployees(data) {
+        localStorage.setItem(EMP_KEY, JSON.stringify(data));
+      }
+
+      function esc(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      function updateSummary(data) {
+        document.getElementById("employeeCount").textContent = data.length;
+        document.getElementById("caregiverCount").textContent = data.filter((x) => x.role.toLowerCase().includes("care") || x.role.toLowerCase().includes("nurse")).length;
+        document.getElementById("supportCount").textContent = data.filter((x) => !(x.role.toLowerCase().includes("care") || x.role.toLowerCase().includes("nurse"))).length;
+      }
+
+      async function render() {
+        const data = getEmployees();
+        updateSummary(data);
+        const root = document.getElementById("employeeList");
+        await renderWithSkeleton(root, () => {
+          root.innerHTML = data
+            .map(
+              (emp) => `
+            <article class="list-card employee-item" data-id="${emp.id}">
+              <div><strong>${esc(emp.name)}</strong><div class="meta">${esc(emp.unit || "General")}</div></div>
+              <div>${esc(emp.role)}</div>
+              <div><span class="status healthy">Active</span></div>
+              <div class="rating">Owner Team</div>
+              <div class="actions">
+                <button data-act="edit" data-id="${emp.id}">Edit</button>
+                <button class="danger" data-act="delete" data-id="${emp.id}">Delete</button>
+              </div>
+            </article>`
+            )
+            .join("");
+        }, { rows: Math.min(5, Math.max(2, data.length || 3)) });
+      }
+
+      document.getElementById("openModal").addEventListener("click", () => {
+        editingId = null;
+        document.getElementById("formTitle").textContent = "Add Employee";
+        document.getElementById("employeeForm").reset();
+        document.getElementById("employeeModal").style.display = "flex";
+      });
+
+      document.getElementById("closeModal").addEventListener("click", () => {
+        document.getElementById("employeeModal").style.display = "none";
+      });
+
+      window.addEventListener("click", (e) => {
+        const modal = document.getElementById("employeeModal");
+        if (e.target === modal) modal.style.display = "none";
+      });
+
+      document.getElementById("employeeForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const data = getEmployees();
+        const payload = {
+          name: document.getElementById("empName").value.trim(),
+          role: document.getElementById("empRole").value.trim(),
+          unit: document.getElementById("empUnit").value.trim()
+        };
+        const validName = /^[A-Za-z][A-Za-z\s.'-]{1,49}$/.test(payload.name);
+        const validRole = payload.role.length >= 2 && payload.role.length <= 40;
+        const validUnit = payload.unit.length >= 2 && payload.unit.length <= 40;
+        if (!validName) return alert("Employee name must be 2-50 letters.");
+        if (!validRole) return alert("Role must be between 2 and 40 characters.");
+        if (!validUnit) return alert("Unit must be between 2 and 40 characters.");
+
+        const duplicate = data.some((x) => {
+          if (editingId && x.id === editingId) return false;
+          return x.name.trim().toLowerCase() === payload.name.toLowerCase()
+            && x.role.trim().toLowerCase() === payload.role.toLowerCase()
+            && (x.unit || "").trim().toLowerCase() === payload.unit.toLowerCase();
+        });
+        if (duplicate) return alert("An employee with the same name, role, and unit already exists.");
+
+        if (editingId) {
+          setEmployees(data.map((x) => (x.id === editingId ? { ...x, ...payload } : x)));
+        } else {
+          data.unshift({ id: crypto.randomUUID(), ...payload });
+          setEmployees(data);
+        }
+
+        document.getElementById("employeeModal").style.display = "none";
+        render();
+      });
+
+      document.getElementById("employeeList").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-act]");
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.act;
+        const data = getEmployees();
+
+        if (action === "delete") {
+          const ok = await showConfirm("Delete this employee record?", { okText: "Delete" });
+          if (!ok) return;
+          setEmployees(data.filter((x) => x.id !== id));
+          render();
+          return;
+        }
+
+        if (action === "edit") {
+          const item = data.find((x) => x.id === id);
+          if (!item) return;
+          editingId = id;
+          document.getElementById("formTitle").textContent = "Edit Employee";
+          document.getElementById("empName").value = item.name;
+          document.getElementById("empRole").value = item.role;
+          document.getElementById("empUnit").value = item.unit || "";
+          document.getElementById("employeeModal").style.display = "flex";
+        }
+      });
+
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        const q = e.target.value.toLowerCase();
+        document.querySelectorAll(".employee-item").forEach((el) => {
+          el.style.display = el.innerText.toLowerCase().includes(q) ? "grid" : "none";
+        });
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        localStorage.removeItem("userEmail");
+        localStorage.removeItem("userRole");
+        localStorage.removeItem("userName");
+        window.location.href = "Login.html";
+      });
+
+      render();
+    </script>
+  </body>
+</html>

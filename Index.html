@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Care Connect Hub | Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="CSS/App.css" />
+  </head>
+  <body data-page="dashboard">
+    <nav class="navbar">
+      <h1 class="brand"><a href="Index.html"><i class="fa-solid fa-heart-pulse"></i> Care Connect Hub</a></h1>
+      <div class="nav-search">
+        <input type="text" id="searchInput" placeholder="Search residents..." />
+        <i class="fas fa-search"></i>
+      </div>
+      <div class="nav-right">
+        <button class="nav-btn" title="Notifications">
+          <span class="icon-wrap"><i class="fas fa-bell"></i><span class="badge">3</span></span>
+          <span class="btn-text">Alerts</span>
+        </button>
+        <a href="Login.html" class="nav-btn" id="loginBtn"><i class="fas fa-user-circle"></i><span class="btn-text">Login</span></a>
+        <div class="nav-btn" id="userInfo" style="display:none;"><i class="fas fa-user-circle"></i><span class="btn-text" id="userEmail"></span></div>
+        <button class="nav-btn danger" id="logoutBtn" style="display:none;"><i class="fas fa-right-from-bracket"></i><span class="btn-text">Logout</span></button>
+        <button class="nav-btn" id="theme-toggle"><i class="fas fa-moon" id="themeIcon"></i><span class="btn-text">Theme</span></button>
+      </div>
+    </nav>
+
+    <div class="container">
+      <aside class="sidebar">
+        <h2>Main</h2>
+        <a class="active" href="Index.html"><i class="fas fa-home"></i> Dashboard</a>
+        <h2>Owner</h2>
+        <a href="OwnerDashboard.html"><i class="fa-solid fa-shield-heart"></i> Owner Center</a>
+        <a href="ManageEmployees.html"><i class="fa-solid fa-users-gear"></i> Employees</a>
+        <h2>Facilities</h2>
+        <a href="ElderlyCare.html"><i class="fas fa-user-nurse"></i> Elderly Care</a>
+        <a href="ChildCare.html"><i class="fas fa-child"></i> Child Care</a>
+        <a href="AnimalWelfare.html"><i class="fas fa-paw"></i> Animal Welfare</a>
+        <a href="Adoption.html"><i class="fas fa-hand-holding-heart"></i> Adoption</a>
+      </aside>
+
+      <main class="main">
+        <header class="header dashboard-hero">
+          <div class="hero-copy">
+            <span class="hero-eyebrow">Coordinated Care Intelligence</span>
+            <h1>Facility Dashboard</h1>
+            <p class="subtitle">Track residents, staff, and operational status in one place with a calmer view of what needs attention next.</p>
+            <div class="quick-actions">
+              <button class="add-btn" id="openModal"><i class="fa-solid fa-plus"></i> Add Resident</button>
+              <a class="ghost-btn" href="OwnerDashboard.html"><i class="fa-solid fa-chart-pie"></i> Open Owner Center</a>
+            </div>
+          </div>
+          <div class="hero-orbit">
+            <div class="orbit-ring orbit-ring-one"></div>
+            <div class="orbit-ring orbit-ring-two"></div>
+            <article class="orbit-card primary">
+              <span class="orbit-label">Live occupancy</span>
+              <strong id="heroTotalResidents">0 residents</strong>
+              <small id="heroMonitoringLabel">0 residents under monitoring</small>
+            </article>
+            <article class="orbit-card secondary">
+              <span class="orbit-label">Care quality</span>
+              <strong id="heroStableRate">0%</strong>
+              <small id="heroStableCaption">Stable care ratio today</small>
+            </article>
+          </div>
+        </header>
+
+        <section class="stats">
+          <div class="stat-card"><h3>Total Residents</h3><p class="big" id="totalResidents">0</p></div>
+          <div class="stat-card"><h3>Stable Residents</h3><p class="big" id="stableResidents">0</p></div>
+          <div class="stat-card"><h3>Monitoring</h3><p class="big" id="monitorResidents">0</p></div>
+        </section>
+
+        <section class="spotlight-grid">
+          <article class="spotlight-card">
+            <div class="spotlight-head">
+              <div>
+                <span class="spotlight-kicker">Pulse Board</span>
+                <h2>Resident Focus</h2>
+              </div>
+              <span class="pill">Updated live</span>
+            </div>
+            <div class="pulse-metrics">
+              <div class="pulse-item">
+                <span>Latest admission</span>
+                <strong id="latestResidentName">No records yet</strong>
+              </div>
+              <div class="pulse-item">
+                <span>Care mix</span>
+                <strong id="residentMix">0 stable / 0 monitoring</strong>
+              </div>
+            </div>
+            <div class="data-marquee" id="residentTicker">Resident timeline will appear here as records are added.</div>
+          </article>
+
+          <article class="spotlight-card accent">
+            <div class="spotlight-head">
+              <div>
+                <span class="spotlight-kicker">Fast Actions</span>
+                <h2>Move Faster</h2>
+              </div>
+              <span class="pill warm">Ready</span>
+            </div>
+            <div class="action-tiles">
+              <a href="ElderlyCare.html" class="action-tile">
+                <i class="fa-solid fa-user-nurse"></i>
+                <div>
+                  <strong>Elderly Care</strong>
+                  <span>Open care records</span>
+                </div>
+              </a>
+              <a href="ManageEmployees.html" class="action-tile">
+                <i class="fa-solid fa-users-gear"></i>
+                <div>
+                  <strong>Employees</strong>
+                  <span>Review staffing balance</span>
+                </div>
+              </a>
+              <a href="Adoption.html" class="action-tile">
+                <i class="fa-solid fa-hand-holding-heart"></i>
+                <div>
+                  <strong>Adoption</strong>
+                  <span>Monitor pending requests</span>
+                </div>
+              </a>
+            </div>
+          </article>
+        </section>
+
+        <section class="trend-panel">
+          <div class="trend-head"><h2>Resident Trends</h2><span class="pill">Real-time</span></div>
+          <canvas id="indexTrendChart" class="trend-canvas" height="190"></canvas>
+        </section>
+
+        <section class="section-head">
+          <h2>Elderly Resident Snapshot</h2>
+          <span class="pill">Live List</span>
+        </section>
+
+        <section class="list-wrap" id="residentList"></section>
+      </main>
+    </div>
+
+    <div class="modal" id="residentModal">
+      <div class="modal-content">
+        <span class="close-btn" id="closeResidentModal">&times;</span>
+        <h2>Add Resident</h2>
+        <form id="residentForm">
+          <input id="residentName" placeholder="Resident name" required />
+          <input id="residentAge" type="number" min="50" max="120" placeholder="Age" required />
+          <input id="residentDate" type="date" required />
+          <select id="residentStatus">
+            <option value="Stable">Stable</option>
+            <option value="Monitoring">Monitoring</option>
+          </select>
+          <button class="add-btn" type="submit">Save Resident</button>
+        </form>
+      </div>
+    </div>
+
+    <script src="JS/App.js"></script>
+    <script>
+      const owner = localStorage.getItem("userEmail") || "guest";
+      const KEY = "elderlyRecords_" + owner;
+
+      function getData() {
+        try {
+          return JSON.parse(localStorage.getItem(KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function setData(data) {
+        localStorage.setItem(KEY, JSON.stringify(data));
+      }
+
+      (function seed() {
+        if (getData().length) return;
+        setData([
+          { id: crypto.randomUUID(), name: "Margaret Johnson", age: 78, date: "2021-05-12", status: "Stable", rating: "4.6/5" },
+          { id: crypto.randomUUID(), name: "Robert Chen", age: 82, date: "2020-11-03", status: "Monitoring", rating: "4.9/5" }
+        ]);
+      })();
+
+      const residentList = document.getElementById("residentList");
+      const searchInput = document.getElementById("searchInput");
+      const residentModal = document.getElementById("residentModal");
+      const residentForm = document.getElementById("residentForm");
+      let trendChart;
+
+      function esc(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      function updateSummary(data) {
+        const total = data.length;
+        const stable = data.filter((x) => x.status === "Stable").length;
+        const monitoring = data.filter((x) => x.status === "Monitoring").length;
+        const stableRate = total ? Math.round((stable / total) * 100) : 0;
+
+        document.getElementById("totalResidents").textContent = total;
+        document.getElementById("stableResidents").textContent = stable;
+        document.getElementById("monitorResidents").textContent = monitoring;
+        document.getElementById("heroTotalResidents").textContent = `${total} resident${total === 1 ? "" : "s"}`;
+        document.getElementById("heroMonitoringLabel").textContent = `${monitoring} resident${monitoring === 1 ? "" : "s"} under monitoring`;
+        document.getElementById("heroStableRate").textContent = `${stableRate}%`;
+        document.getElementById("heroStableCaption").textContent = total
+          ? `${stable} resident${stable === 1 ? "" : "s"} currently stable`
+          : "Stable care ratio today";
+        document.getElementById("residentMix").textContent = `${stable} stable / ${monitoring} monitoring`;
+
+        const latest = data[0];
+        document.getElementById("latestResidentName").textContent = latest ? `${latest.name}, ${latest.age}` : "No records yet";
+        document.getElementById("residentTicker").textContent = data.length
+          ? data
+              .slice(0, 4)
+              .map((item) => `${item.name} joined ${item.date} with ${item.status.toLowerCase()} support`)
+              .join(" • ")
+          : "Resident timeline will appear here as records are added.";
+      }
+
+      async function render() {
+        const data = getData();
+        updateSummary(data);
+        await renderWithSkeleton(residentList, () => {
+          residentList.innerHTML = data
+            .map(
+              (item) => `
+            <article class="list-card resident-item" data-id="${item.id}">
+              <div><strong>${esc(item.name)}</strong><div class="meta">${esc(item.age)} years</div></div>
+              <div>${esc(item.date)}</div>
+              <div><span class="status ${item.status.toLowerCase()}">${esc(item.status)}</span></div>
+              <div class="rating">${esc(item.rating || "4.8/5")}</div>
+              <div class="actions">
+                <a href="ElderlyCare.html">Open</a>
+                <button class="danger" data-act="delete" data-id="${item.id}">Delete</button>
+              </div>
+            </article>`
+            )
+            .join("");
+        }, { rows: Math.min(5, Math.max(2, data.length || 3)) });
+        if (trendChart) trendChart.refresh();
+      }
+
+      document.getElementById("openModal").addEventListener("click", () => (residentModal.style.display = "flex"));
+      document.getElementById("closeResidentModal").addEventListener("click", () => (residentModal.style.display = "none"));
+
+      window.addEventListener("click", (e) => {
+        if (e.target === residentModal) residentModal.style.display = "none";
+      });
+
+      residentForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const data = getData();
+        const name = document.getElementById("residentName").value.trim();
+        const age = Number(document.getElementById("residentAge").value);
+        const date = document.getElementById("residentDate").value;
+        const status = document.getElementById("residentStatus").value;
+        const validName = /^[A-Za-z][A-Za-z\s.'-]{1,49}$/.test(name);
+        const dateObj = new Date(date);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        dateObj.setHours(0, 0, 0, 0);
+
+        if (!validName) return alert("Resident name must be 2-50 letters.");
+        if (!Number.isFinite(age) || age < 50 || age > 120) return alert("Resident age must be between 50 and 120.");
+        if (!date || dateObj > today) return alert("Admission date cannot be in the future.");
+        const duplicate = data.some((x) => x.name.trim().toLowerCase() === name.toLowerCase() && String(x.date) === String(date));
+        if (duplicate) return alert("A resident with the same name and admission date already exists.");
+
+        data.unshift({
+          id: crypto.randomUUID(),
+          name,
+          age,
+          date,
+          status,
+          rating: "4.8/5"
+        });
+        setData(data);
+        residentForm.reset();
+        residentModal.style.display = "none";
+        render();
+      });
+
+      residentList.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-act='delete']");
+        if (!btn) return;
+        const ok = await showConfirm("Delete this resident record?", { okText: "Delete" });
+        if (!ok) return;
+        const id = btn.dataset.id;
+        setData(getData().filter((x) => x.id !== id));
+        render();
+      });
+
+      searchInput.addEventListener("input", () => {
+        const q = searchInput.value.trim().toLowerCase();
+        document.querySelectorAll(".resident-item").forEach((el) => {
+          el.style.display = el.innerText.toLowerCase().includes(q) ? "grid" : "none";
+        });
+      });
+
+      trendChart = createRealtimeTrendChart({
+        canvasId: "indexTrendChart",
+        getSeries: () => {
+          const data = getData();
+          return [
+            { key: "total", label: "Total", value: data.length, color: "#2563eb" },
+            { key: "stable", label: "Stable", value: data.filter((x) => x.status === "Stable").length, color: "#16a34a" },
+            { key: "monitor", label: "Monitoring", value: data.filter((x) => x.status === "Monitoring").length, color: "#f59e0b" }
+          ];
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>

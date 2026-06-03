@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Owner Dashboard | Care Connect Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="CSS/App.css" />
+  </head>
+  <body data-page="owner-dashboard">
+    <nav class="navbar owner-nav">
+      <h1 class="brand"><a href="OwnerDashboard.html"><i class="fa-solid fa-shield-heart"></i> Owner Command Center</a></h1>
+      <div class="nav-search owner-search">
+        <input type="text" id="ownerSearch" placeholder="Search employees, tasks, alerts..." />
+        <i class="fas fa-search"></i>
+      </div>
+      <div class="nav-right">
+        <div class="nav-btn" id="lastSyncChip"><i class="fa-solid fa-rotate"></i><span class="btn-text" id="lastSyncText">Syncing...</span></div>
+        <button class="nav-btn" id="exportDashboard"><i class="fa-solid fa-file-export"></i><span class="btn-text">Export</span></button>
+        <label class="nav-btn" for="importDashboardFile"><i class="fa-solid fa-file-import"></i><span class="btn-text">Import</span></label>
+        <input type="file" id="importDashboardFile" accept="application/json" hidden />
+        <button class="nav-btn danger" id="ownerLogoutBtn"><i class="fas fa-right-from-bracket"></i><span class="btn-text">Logout</span></button>
+      </div>
+    </nav>
+
+    <div class="container owner-container">
+      <aside class="sidebar owner-sidebar">
+        <h2>Owner</h2>
+        <a href="OwnerDashboard.html" class="active"><i class="fa-solid fa-gauge-high"></i> Command Center</a>
+        <a href="ManageEmployees.html"><i class="fa-solid fa-users-gear"></i> Manage Employees</a>
+
+        <h2>Services</h2>
+        <a href="ElderlyCare.html"><i class="fas fa-user-nurse"></i> Elderly Care</a>
+        <a href="ChildCare.html"><i class="fas fa-child"></i> Child Care</a>
+        <a href="AnimalWelfare.html"><i class="fas fa-paw"></i> Animal Welfare</a>
+        <a href="Adoption.html"><i class="fas fa-hand-holding-heart"></i> Adoption</a>
+
+        <h2>Automation</h2>
+        <a href="#" id="runHealthCheck"><i class="fa-solid fa-stethoscope"></i> Run Health Check</a>
+        <a href="#" id="generatePlan"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate Weekly Plan</a>
+      </aside>
+
+      <main class="main owner-main">
+        <header class="owner-hero">
+          <div>
+            <p class="owner-eyebrow">Operational Intelligence</p>
+            <h1 id="welcomeTitle">Welcome</h1>
+            <p class="subtitle" id="welcomeSubtitle">Loading owner profile...</p>
+          </div>
+          <div class="owner-clock">
+            <p id="liveDate">--</p>
+            <p id="liveTime">--:--</p>
+          </div>
+        </header>
+
+        <section class="owner-kpis" id="kpiGrid">
+          <article class="owner-card kpi-card">
+            <p>Total Employees</p>
+            <h3 data-kpi="employees">0</h3>
+            <span>Active workforce</span>
+          </article>
+          <article class="owner-card kpi-card">
+            <p>Open Tasks</p>
+            <h3 data-kpi="openTasks">0</h3>
+            <span>Pending actions</span>
+          </article>
+          <article class="owner-card kpi-card">
+            <p>Critical Alerts</p>
+            <h3 data-kpi="criticalAlerts">0</h3>
+            <span>Needs immediate response</span>
+          </article>
+          <article class="owner-card kpi-card">
+            <p>Coverage Score</p>
+            <h3 data-kpi="coverage">0%</h3>
+            <span>Staffing adequacy</span>
+          </article>
+        </section>
+
+        <section class="owner-card innovation-lab">
+          <div class="card-head">
+            <h2>What-If Crisis Simulator</h2>
+            <span class="pill" id="simStatus">Balanced</span>
+          </div>
+          <p class="subtitle">Model pressure scenarios in real time and generate an instant owner response plan.</p>
+
+          <div class="sim-grid">
+            <label>
+              Staffing Gap
+              <input type="range" id="simStaffGap" min="0" max="100" value="20" />
+            </label>
+            <label>
+              Critical Incidents
+              <input type="range" id="simIncidents" min="0" max="100" value="25" />
+            </label>
+            <label>
+              Occupancy Load
+              <input type="range" id="simOccupancy" min="0" max="100" value="65" />
+            </label>
+          </div>
+
+          <div class="sim-output">
+            <div class="sim-score-wrap">
+              <div class="sim-score-ring" id="simScoreRing">
+                <strong id="simScoreValue">0</strong>
+                <span>Risk Index</span>
+              </div>
+            </div>
+            <div class="sim-plan">
+              <h3>Auto Action Plan</h3>
+              <ul id="simPlanList"></ul>
+              <button class="add-btn owner-add-btn" id="applySimPlanBtn">Apply Plan to Timeline</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="owner-grid owner-grid-top">
+          <article class="owner-card">
+            <div class="card-head">
+              <h2>Workforce Focus</h2>
+              <span class="pill" id="employeeStatusPill">Ready</span>
+            </div>
+            <div class="owner-list" id="employeeHighlights"></div>
+          </article>
+
+          <article class="owner-card">
+            <div class="card-head">
+              <h2>Smart Schedule</h2>
+              <button class="add-btn owner-add-btn" id="addEventBtn">+ Event</button>
+            </div>
+            <div class="owner-list" id="scheduleList"></div>
+          </article>
+        </section>
+
+        <section class="owner-grid owner-grid-bottom">
+          <article class="owner-card">
+            <div class="card-head">
+              <h2>Task Mission Board</h2>
+              <button class="add-btn owner-add-btn" id="addTaskBtn">+ Task</button>
+            </div>
+            <div class="owner-list" id="taskList"></div>
+          </article>
+
+          <article class="owner-card">
+            <div class="card-head">
+              <h2>Risk Radar</h2>
+              <span class="pill">Live</span>
+            </div>
+            <canvas id="riskChart" height="190"></canvas>
+            <div class="owner-list" id="alertList"></div>
+          </article>
+        </section>
+
+        <section class="owner-grid owner-grid-bottom">
+          <article class="owner-card">
+            <div class="card-head">
+              <h2>Activity Timeline</h2>
+              <button class="nav-btn owner-mini-btn" id="clearActivityBtn"><i class="fa-solid fa-trash"></i><span>Clear</span></button>
+            </div>
+            <div class="owner-list" id="activityList"></div>
+          </article>
+
+          <article class="owner-card">
+            <div class="card-head">
+              <h2>Weekly Target</h2>
+              <span id="targetLabel">Progress</span>
+            </div>
+            <div class="target-wrap">
+              <div class="target-bar">
+                <div id="targetProgress"></div>
+              </div>
+              <p id="targetMeta">0 / 0 tasks closed</p>
+            </div>
+
+            <form id="quickNoteForm" class="quick-form">
+              <h3>Owner Quick Note</h3>
+              <input id="quickNoteInput" placeholder="Add your direction to team..." minlength="6" maxlength="220" required />
+              <button class="add-btn owner-add-btn" type="submit">Publish Note</button>
+            </form>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal" id="taskModal">
+      <div class="modal-content owner-modal-content">
+        <span class="close-btn" data-close="taskModal">&times;</span>
+        <h2>Create Task</h2>
+        <form id="taskForm">
+          <input id="taskTitleInput" placeholder="Task title" minlength="5" maxlength="120" required />
+          <select id="taskPriorityInput">
+            <option value="high">High Priority</option>
+            <option value="medium">Medium Priority</option>
+            <option value="low">Low Priority</option>
+          </select>
+          <input id="taskDueInput" type="date" required />
+          <button class="add-btn" type="submit">Create Task</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal" id="eventModal">
+      <div class="modal-content owner-modal-content">
+        <span class="close-btn" data-close="eventModal">&times;</span>
+        <h2>Add Event</h2>
+        <form id="eventForm">
+          <input id="eventTitleInput" placeholder="Event title" minlength="4" maxlength="120" required />
+          <input id="eventDateInput" type="datetime-local" required />
+          <button class="add-btn" type="submit">Save Event</button>
+        </form>
+      </div>
+    </div>
+
+    <script src="JS/App.js"></script>
+  </body>
+</html>
